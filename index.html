@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Curricular Medicina - UBA</title>
+<style>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #eef4ff;
+  color: #333;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #2a4f9c;
+}
+.malla {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.tetramestre {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 15px;
+  width: 220px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+}
+.tetramestre h2 {
+  text-align: center;
+  color: #2a4f9c;
+  font-size: 1.1em;
+  margin-bottom: 10px;
+}
+.materia {
+  background-color: #d0e0ff;
+  margin: 6px 0;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.2s, transform 0.2s;
+}
+.materia:hover {
+  transform: scale(1.02);
+}
+.materia.aprobada {
+  background-color: #a0c4ff;
+  color: #0d1f66;
+  text-decoration: line-through;
+}
+.materia.bloqueada {
+  background-color: #f0f0f0;
+  color: #999;
+  cursor: not-allowed;
+}
+.materia.bloqueada:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 105%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #333;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 0.8em;
+  white-space: nowrap;
+  z-index: 10;
+}
+</style>
+</head>
+<body>
+<h1>Malla Curricular Medicina - UBA</h1>
+<div class="malla" id="malla"></div>
+
+<script>
+const mallaData = [
+  {tetramestre: "1° Tetramestre", materias: ["Administración I","Contabilidad Financiera I","Matemáticas","Régimenes Aduaneros","Invetarios y Almacén","Fundamentos de Comercio Intl.","Introducción al Derecho"]},
+  {tetramestre: "2° Tetramestre", materias: ["Administración II","Contabilidad Financiera II","Inglés Básico","Abastecimiento y Distribución","Derecho Civil","Clasificación Arancelaria","Geografía Económica","Microeconomía"], dependeDe: "1° Tetramestre"},
+  {tetramestre: "3° Tetramestre", materias: ["Inglés Conversacional","Contabilidad Intermedia","Derecho Mercantil","Macroeconomía","Matemáticas Aplicadas al Comercio","Pedimentos","Ventas y Comercio Intl. y Aduanero"], dependeDe: "2° Tetramestre"},
+  {tetramestre: "4° Tetramestre", materias: ["Inglés Intermedio","Herramientas Computacionales I","Contabilidad de Costos","Derecho Constitucional y Administrativo","Derecho Fiscal","Despacho Aduanero","Estructura de Comercio Intl.","Mercadotecnia"], dependeDe: "3° Tetramestre"},
+  {tetramestre: "5° Tetramestre", materias: ["Inglés Intermedio Conversacional","Herramientas Computacionales II","Derecho Aduanero","Derecho Internacional Público","Investigación de Operaciones","Metodología de la Investigación","Presupuestos Empresariales del Comercio Exterior","Empaque, Envase y Embalaje"], dependeDe: "4° Tetramestre"},
+  {tetramestre: "6° Tetramestre", materias: ["Inglés Avanzado","Seminario de Investigación I","Evaluación de Riesgos en el Comercio Exterior","Derecho Internacional Privado","Finanzas Corporativas del Comercio Exterior","Legislación Arancelaria","Logística Internacional","Mercadotecnia Intl. y Negociación"], dependeDe: "5° Tetramestre"},
+  {tetramestre: "7° Tetramestre", materias: ["Francés I","Seminario de Investigación II","Administración y Operación Aduanera Internacional","Estrategias de Comercialización Internacional","Contratos y Arbitraje Internacional","Formulación y Evaluación de Proyectos de Comercialización Intl.","Investigación de Maercados Intl.","Legislación de Marcas y Patentes"], dependeDe: "6° Tetramestre"},
+  {tetramestre: "8° Tetramestre", materias: ["Calidad Total","Comportamiento Organizacional","Técnicas de Negociación y Manejo de Conflictos","Contabilidad de Empresas No Lucrativas","Indicadores de Gestión Logística","Manejo de Cargas y Materiales","Gestión de la Administración Pública","Gestión Empresarial"], dependeDe: "7° Tetramestre"}
+];
+
+const mallaContainer = document.getElementById('malla');
+let aprobadas = JSON.parse(localStorage.getItem('aprobadas')) || {};
+
+function guardar() {
+  localStorage.setItem('aprobadas', JSON.stringify(aprobadas));
+}
+
+function crearMalla() {
+  mallaContainer.innerHTML = '';
+  mallaData.forEach(t => {
+    const col = document.createElement('div');
+    col.className = 'tetramestre';
+    col.innerHTML = `<h2>${t.tetramestre}</h2>`;
+    t.materias.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'materia';
+      div.textContent = m;
+      
+      // Verificar si la materia está aprobada
+      if (aprobadas[m]) div.classList.add('aprobada');
+
+      // Verificar si la materia está bloqueada
+      let bloqueada = false;
+      if (t.dependeDe) {
+        const dependientes = mallaData.find(x => x.tetramestre === t.dependeDe);
+        const todasAprobadas = dependientes.materias.every(mat => aprobadas[mat]);
+        if (!todasAprobadas) {
+          bloqueada = true;
+          div.classList.add('bloqueada');
+          const faltan = dependientes.materias.filter(mat => !aprobadas[mat]);
+          div.setAttribute('data-tooltip', 'Faltan: ' + faltan.join(', '));
+        }
+      }
+
+      if (!bloqueada) {
+        div.addEventListener('click', () => {
+          aprobadas[m] = !aprobadas[m];
+          guardar();
+          crearMalla();
+        });
+      }
+
+      col.appendChild(div);
+    });
+    mallaContainer.appendChild(col);
+  });
+}
+
+crearMalla();
+</script>
+</body>
+</html>
